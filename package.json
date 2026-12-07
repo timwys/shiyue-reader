@@ -1,0 +1,38 @@
+{
+  "name": "shiyue-reader",
+  "version": "3.3.2",
+  "description": "A quiet local TXT novel reader for Windows",
+  "main": "main.js",
+  "author": "Codex",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --dir --x64"
+  },
+  "devDependencies": {
+    "electron": "^37.2.6",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.shiyue.reader",
+    "productName": "拾页阅读器",
+    "asar": true,
+    "afterPack": "scripts/trim-package.js",
+    "electronDist": "node_modules/electron/dist",
+    "files": [
+      "main.js",
+      "online.js",
+      "browser-access.js",
+      "preload.js",
+      "renderer/**/*",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "icon": "build/icon.ico",
+      "artifactName": "拾页阅读器.exe"
+    }
+  }
+}

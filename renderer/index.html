@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:;" />
+  <title>拾页阅读器</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="astar.css" />
+</head>
+<body data-theme="paper">
+  <div class="app-shell">
+    <header class="titlebar">
+      <button id="brandHomeBtn" class="brand" aria-label="返回首页" title="返回书架首页">
+        <span class="brand-mark">拾</span>
+        <span>拾页</span>
+      </button>
+      <span class="edition">3.3.2</span>
+      <button id="onlineBtn" class="tool-btn online-entry" title="搜索公开网页并导入小说">联网搜书</button>
+      <nav id="tabStrip" class="tab-strip" role="tablist" aria-label="打开的书籍"></nav>
+      <button id="newTabBtn" class="new-tab" title="打开书架（Ctrl+T）" aria-label="打开书架选择书籍">＋</button>
+      <div class="drag-region"></div>
+      <time id="readingClock" class="reading-clock" aria-label="当前时间"></time>
+      <div class="window-actions">
+        <button id="minimizeBtn" aria-label="最小化"><span>—</span></button>
+        <button id="maximizeBtn" aria-label="最大化"><span>□</span></button>
+        <button id="closeBtn" class="close" aria-label="关闭"><span>×</span></button>
+      </div>
+    </header>
+
+    <main id="readerLayout" class="reader-layout is-empty">
+      <aside id="sidebar" class="sidebar">
+        <div class="sidebar-head">
+          <button id="homeBtn" class="side-home-btn" title="返回首页">
+            <span class="home-glyph">⌂</span> 首页
+          </button>
+          <button id="importBtn" class="import-small" title="导入 TXT（Ctrl+O）">
+            <span>＋</span> 导入小说
+          </button>
+          <button id="collapseBtn" class="icon-btn" aria-label="收起目录" title="收起目录">‹</button>
+        </div>
+        <div class="book-meta">
+          <span class="eyebrow">正在阅读</span>
+          <h1 id="bookTitle">尚未打开小说</h1>
+          <p id="bookInfo">导入本地 TXT 后自动生成目录</p>
+        </div>
+        <div class="toc-label">
+          <span>目录</span><span id="chapterCount">0 章</span>
+        </div>
+        <nav id="chapterList" class="chapter-list" aria-label="章节目录"></nav>
+        <div class="shelf-side-note">
+          <span class="side-note-mark">书</span>
+          <strong>我的书架</strong>
+          <p>导入的小说会保存在这里，随时继续阅读。</p>
+        </div>
+        <div class="privacy-note"><span>●</span> 文件仅在本机读取</div>
+      </aside>
+
+      <section class="reading-stage">
+        <div class="reader-toolbar">
+          <div>
+            <button id="openSidebarBtn" class="icon-btn sidebar-opener" aria-label="打开目录" title="打开目录">☰</button>
+            <span id="currentChapterTop" class="current-label">拾一页清静</span>
+          </div>
+          <div class="toolbar-actions">
+            <button id="addBookmarkBtn" class="tool-btn" title="收藏选中文字或当前段落（Ctrl+D）" disabled>＋书签</button>
+            <button id="bookmarksBtn" class="tool-btn" title="书签与写作参考（Ctrl+B）">书签集 <span id="bookmarkCount">0</span></button>
+            <button id="zoomResetBtn" class="tool-btn zoom-reset" title="重置页面缩放（Ctrl+0）">100%</button>
+            <button id="themeQuickBtn" class="tool-btn" title="切换护眼模式"><span class="leaf">◒</span><span>护眼</span></button>
+            <button id="fullscreenBtn" class="tool-btn" title="全屏阅读（F11）"><span id="fullscreenGlyph" class="fullscreen-glyph">⌗</span><span id="fullscreenText">全屏</span></button>
+            <button id="settingsBtn" class="tool-btn" title="阅读设置"><span class="aa">Aa</span><span>设置</span></button>
+          </div>
+        </div>
+
+        <section id="homeView" class="home-view">
+          <header class="home-heading">
+            <div>
+              <span class="welcome-kicker">拾页 · 私人藏书室</span>
+              <h2>留一点时间，<br>给下一页。</h2>
+              <p>每一本打开的书，都为你留着上次的位置。</p>
+            </div>
+            <button id="welcomeImportBtn" class="primary-btn"><span>＋</span> 导入 TXT 小说</button>
+          </header>
+
+          <button id="continueCard" class="continue-card" hidden>
+            <span class="continue-cover" id="continueCover"><i>续</i></span>
+            <span class="continue-copy">
+              <small>接着上次的故事</small>
+              <strong id="continueTitle">继续阅读</strong>
+              <em id="continueMeta">上次读到</em>
+            </span>
+            <span class="continue-action">翻开这一页 <b>→</b></span>
+          </button>
+
+          <div class="shelf-title">
+            <h3>全部书籍 <span id="libraryCount">0</span></h3>
+            <label class="shelf-search"><span>查找藏书</span><input id="shelfSearch" type="search" placeholder="输入书名…" aria-label="搜索书架" /></label>
+          </div>
+          <div id="bookGrid" class="book-grid"></div>
+          <p id="noSearchResults" class="no-results" hidden>没有找到这本书，换个关键词试试。</p>
+          <div id="emptyShelf" class="empty-shelf">
+            <div class="empty-book" aria-hidden="true"><span></span><i></i></div>
+            <h3>书架还是空的</h3>
+            <p>导入一本 TXT 小说，拾起今天的第一段故事。</p>
+            <button id="emptyImportBtn">选择 TXT 文件</button>
+          </div>
+          <footer class="home-foot"><span>3.3.2</span><i></i><span>本地藏书 · 安静阅读</span></footer>
+        </section>
+
+        <article id="readingView" class="reading-view" hidden>
+          <div id="articlePaper" class="article-paper">
+            <div class="chapter-ornament">CHAPTER</div>
+            <h2 id="chapterTitle">章节标题</h2>
+            <div class="chapter-rule"><span></span></div>
+            <div id="chapterContent" class="chapter-content"></div>
+            <div class="chapter-end">· 本章完 ·</div>
+            <div class="chapter-navigation">
+              <button id="prevChapterBtn">← 上一章</button>
+              <button id="nextChapterBtn">下一章 →</button>
+            </div>
+          </div>
+        </article>
+        <aside id="scrollNavigator" class="scroll-navigator" hidden aria-label="阅读进度">
+          <button id="scrollTopBtn" class="scroll-jump" title="回到本章开头" aria-label="回到本章开头">↑</button>
+          <div id="scrollTrack" class="scroll-track" role="slider" aria-label="拖动阅读进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+            <div id="scrollThumb" class="scroll-thumb"></div>
+          </div>
+          <button id="scrollBottomBtn" class="scroll-jump" title="跳到本章末尾" aria-label="跳到本章末尾">↓</button>
+          <span id="scrollPercent" class="scroll-percent">0%</span>
+        </aside>
+
+        <footer id="statusbar" class="statusbar">
+          <span id="statusText">准备就绪</span>
+          <div class="progress-wrap">
+            <div class="progress-track"><span id="progressFill"></span></div>
+            <span id="progressText">0%</span>
+          </div>
+        </footer>
+      </section>
+    </main>
+
+    <div id="settingsOverlay" class="settings-overlay" hidden>
+      <section class="settings-panel" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+        <div class="settings-head">
+          <div><span class="eyebrow">阅读偏好</span><h2 id="settingsTitle">把页面调成你的样子</h2></div>
+          <button id="closeSettingsBtn" class="icon-btn" aria-label="关闭设置">×</button>
+        </div>
+        <div class="setting-group">
+          <label>页面颜色</label>
+          <div class="theme-options">
+            <button data-set-theme="paper" class="theme-dot paper active"><span></span>宣纸</button>
+            <button data-set-theme="eye" class="theme-dot eye"><span></span>护眼</button>
+            <button data-set-theme="mist" class="theme-dot mist"><span></span>雾蓝</button>
+            <button data-set-theme="night" class="theme-dot night"><span></span>夜读</button>
+          </div>
+        </div>
+        <div class="setting-group">
+          <label for="fontSelect">正文字体</label>
+          <select id="fontSelect">
+            <option value="serif">宋体 · 书卷</option>
+            <option value="kai">楷体 · 舒展</option>
+            <option value="sans">黑体 · 清晰</option>
+          </select>
+        </div>
+        <div class="setting-group">
+          <div class="range-label"><label for="fontSizeRange">字号</label><output id="fontSizeValue">20 px</output></div>
+          <input id="fontSizeRange" type="range" min="16" max="32" step="1" value="20" />
+        </div>
+        <div class="setting-group">
+          <div class="range-label"><label for="lineHeightRange">行距</label><output id="lineHeightValue">1.9</output></div>
+          <input id="lineHeightRange" type="range" min="1.5" max="2.5" step="0.1" value="1.9" />
+        </div>
+        <button id="resetSettingsBtn" class="reset-btn">恢复默认设置</button>
+      </section>
+    </div>
+
+    <div id="dropOverlay" class="drop-overlay" hidden>
+      <div><span>TXT</span><strong>松手即可打开小说</strong><small>文件不会上传到任何地方</small></div>
+    </div>
+
+    <dialog id="bookmarkDialog" class="bookmark-dialog" aria-labelledby="bookmarkHeading">
+      <header class="bookmark-head">
+        <div><span class="eyebrow">留下值得回看的片段</span><h2 id="bookmarkHeading">书签 · 写作参考</h2></div>
+        <button id="closeBookmarksBtn" class="icon-btn" aria-label="关闭书签窗口">×</button>
+      </header>
+      <section id="bookmarkBrowse">
+        <label class="bookmark-search"><span>搜索书签</span><input id="bookmarkSearch" type="search" placeholder="书名、片段、标题或备注…" /></label>
+        <p class="bookmark-help">选中精彩文字后按 Ctrl+D 收藏；未选中文字时，会保存当前阅读段落。</p>
+        <div id="bookmarkList" class="bookmark-list"></div>
+      </section>
+      <form id="bookmarkForm" hidden>
+        <p id="bookmarkSource" class="bookmark-source"></p>
+        <label class="bookmark-field">书签标题<input id="bookmarkTitle" maxlength="120" required placeholder="为这段精彩起个名字" /></label>
+        <label class="bookmark-field">原文摘录<textarea id="bookmarkQuote" readonly rows="6"></textarea></label>
+        <label class="bookmark-field">我的备注<textarea id="bookmarkNote" maxlength="4000" rows="4" placeholder="哪里值得学习？例如：对话节奏、情绪转折、伏笔安排…"></textarea></label>
+        <footer class="bookmark-form-actions"><button id="cancelBookmarkBtn" type="button" class="tool-btn">取消</button><button type="submit" class="primary-btn">保存书签</button></footer>
+      </form>
+    </dialog>
+
+    <dialog id="onlineDialog" class="bookmark-dialog online-dialog" aria-labelledby="onlineHeading">
+      <header class="bookmark-head">
+        <div><span class="eyebrow">拾页 · 在线书房</span><h2 id="onlineHeading">找一本想读的书</h2></div>
+        <button id="onlineClose" class="icon-btn" aria-label="关闭联网搜书">×</button>
+      </header>
+      <div class="online-tabs" role="tablist" aria-label="搜书方式">
+        <button type="button" role="tab" aria-selected="true" data-online-tab="search" data-network>搜索书籍</button>
+        <button type="button" role="tab" aria-selected="false" data-online-tab="link" data-network>粘贴链接</button>
+        <span>中文互联网 · 百度 / 360 / 搜狗</span>
+      </div>
+      <section id="onlineSearchPane">
+        <form id="onlineSearch" class="online-searchbar">
+          <span aria-hidden="true" class="online-search-icon">⌕</span>
+          <label class="visually-hidden" for="onlineQuery">书名或作者</label>
+          <input id="onlineQuery" required maxlength="160" autocomplete="off" placeholder="输入书名或作者，开始找书…" />
+          <button type="button" id="onlineClear" aria-label="清空搜索">×</button>
+          <button id="onlineSubmit" class="primary-btn" data-network>搜索</button>
+        </form>
+        <div class="online-scope"><span>搜索范围</span><div role="group" aria-label="选择中文搜索入口">
+          <button type="button" data-engine="all" aria-pressed="true" data-network>综合</button>
+          <button type="button" data-engine="baidu" aria-pressed="false" data-network>百度</button>
+          <button type="button" data-engine="so360" aria-pressed="false" data-network>360</button>
+          <button type="button" data-engine="sogou" aria-pressed="false" data-network>搜狗</button>
+        </div><div id="onlineHistory" class="online-history" aria-label="最近搜索"></div></div>
+      </section>
+      <section id="onlineLinkPane" hidden>
+      <form id="onlineAddress" class="online-input-row">
+        <label for="onlineUrl">链接</label><input id="onlineUrl" type="url" required placeholder="粘贴目录页或章节正文链接" />
+        <button class="tool-btn" data-network>识别网页</button>
+      </form>
+      <details class="online-options"><summary>高级识别设置</summary><label class="bookmark-field">正文容器（CSS 选择器）<input id="onlineSelector" placeholder="可选，例如 #content 或 .chapter-content" /></label><p class="bookmark-help">支持公开文字网页；登录、验证和动态加载页面可能无法读取。分页目录及正文下一页暂不自动合并。</p></details>
+      </section>
+      <label class="online-access-mode">访问方式 <select id="onlineAccessMode"><option value="auto">自动兼容（推荐）</option><option value="browser">浏览器访问 · 支持网页脚本和网站会话</option><option value="direct">直接请求</option></select><span>验证窗口出现时请正常完成操作；网站仍拒绝时可关闭换源。</span></label>
+      <p id="onlineStatus" class="online-status" role="status" aria-live="polite">输入书名后按 Enter 搜索；选中结果即可核对目录与正文。</p>
+      <button id="onlineStop" class="tool-btn" hidden>停止获取，保留已完成章节</button>
+      <div class="online-workspace">
+      <section id="onlineSearchList" class="online-search-list"><header class="online-results-heading"><h3>搜索结果</h3><span id="onlineResultCount">等待搜索</span><small>网页内容 · 待识别</small></header><p id="onlineEmpty" class="online-empty">从一个书名开始。<br />搜索中文网站，再把喜欢的文字收进书架。</p><div id="onlineResults" class="online-results"></div></section>
+      <section id="onlineImport" hidden>
+        <div class="online-import-heading"><h3>核对目录与正文</h3><span id="onlineCatalogCount" class="bookmark-source"></span></div>
+        <label class="bookmark-field">保存到书架的书名<input id="onlineBookName" maxlength="120" /></label>
+        <div class="online-columns">
+          <div class="online-preview-pane"><span class="eyebrow">正文预览 · 前 3000 字</span><h4 id="onlinePreviewTitle">选择链接后自动显示正文</h4><pre id="onlinePreview" class="online-preview"></pre></div>
+          <span class="eyebrow">章节目录 · 点击章节切换正文</span>
+          <ol id="onlineCatalog" class="online-catalog" aria-label="识别的章节目录"></ol>
+        </div>
+        <footer class="online-actions">
+          <button id="onlineSave" class="primary-btn" disabled>下载全部到书架</button>
+        </footer>
+      </section>
+      </div>
+    </dialog>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </div>
+  <script src="app.js"></script>
+  <script src="bookmarks.js"></script>
+  <script src="online-parser.js"></script>
+  <script src="online-library.js"></script>
+</body>
+</html>
